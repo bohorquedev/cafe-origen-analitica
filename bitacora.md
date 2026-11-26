@@ -254,3 +254,94 @@ El enunciado describe la venta como `"medellín "` (con espacio final). En el ar
 Quedan fuera el Origen Nariño 250 g (156.000) y el Molino manual (120.000). Nota: la Prensa francesa vende solo 2 unidades, pero entra al top 3 por su precio alto. El ranking por unidades y el ranking por dinero son distintos.
 
 Tras llamar a todas las funciones, `ventas` conserva el orden original (ids 1 a 12), comprobado en `verificar.js`.
+
+---
+
+## MiniReto 4 · Reporte y depuración
+
+### Reporte (`node src/reporte.js`)
+
+Muestra cuatro secciones más el resumen de dos días: (1) resumen general, (2) ventas por ciudad, (3) unidades por producto, (4) top 3 de productos por valor, y el resumen de un día con ventas (`2026-09-05`) y de un día sin ventas (`2026-09-07`).
+
+- Los valores en pesos usan `toLocaleString("es-CO")` (ej. `$ 985.000`); el ticket promedio se redondea a pesos enteros (`$ 89.545`).
+- Las secciones se alinean con `padEnd` / `padStart` y plantillas de texto.
+- `ventasDelDia(ventas, fecha)` devuelve `[]` cuando no hay ventas, y `resumenGeneral` convierte ese arreglo vacío en ceros y `Sin ventas`.
+- Se comprobó con `grep` sobre la salida: no aparece `NaN`, `undefined` ni `null`, y no hay ciudades duplicadas.
+
+Resumen de lo que imprime el reporte con la muestra:
+
+| Indicador | Valor |
+|-----------|-------|
+| Total vendido | $ 985.000 |
+| Unidades vendidas | 21 |
+| Ventas válidas | 11 |
+| Ticket promedio por compra | $ 89.545 |
+| Venta más grande | $ 168.000 (venta #10) |
+| Día con ventas (2026-09-05) | $ 258.000 · 6 unidades · ticket $ 129.000 |
+| Día sin ventas (2026-09-07) | $ 0 · 0 unidades · ticket $ 0 · "No hay ventas registradas para este día." |
+
+### Depuración de los errores reportados por la gerente
+
+Ambos se reprodujeron con una versión preliminar simulada dentro de `src/depurar.js`. Evidencia: `node src/depurar.js`.
+
+#### Error 1 · «Bogotá aparecía dos veces»
+
+| Campo | Detalle |
+|-------|---------|
+| **Síntoma** | En el reporte de ventas por ciudad, Bogotá salía en dos filas con totales parciales. |
+| **Entrada que lo produce** | Una venta con la ciudad escrita `"Bogotá "` (con espacio final) junto a otras `"Bogotá"`. Con los datos reales de esta muestra el mismo defecto parte **Medellín** en `"Medellín"` y `"medellín"`. |
+| **Hipótesis** | Las dos «Bogotá» no son el mismo texto para JavaScript y se usan como claves distintas del diccionario. |
+| **Prueba realizada** | `console.log` de las claves → `['Medellín','Bogotá','Cali','medellín','Pereira','Bogotá ']`. Se imprimió el `length` de cada clave (6 contra 7) y se evaluó `"Bogotá" === "Bogotá "` → `false`. |
+| **Causa** | La versión preliminar agrupa con `venta.ciudad` sin normalizarla: las mayúsculas y los espacios sobrantes crean grupos distintos. |
+| **Corrección** | `totalPorCiudad` normaliza con `nombreCiudad` (`trim()` + `toLowerCase()` + primera letra en mayúscula) antes de usar la clave. |
+| **Demostración de que ya no ocurre** | Con la misma entrada, la v0.1 devuelve exactamente `['Medellín','Bogotá','Cali','Pereira']` y Bogotá acumula 302.000 (276.000 + 26.000). Lo verifican `assert` en `depurar.js` y `verificar.js`. |
+
+#### Error 2 · «El ticket promedio daba NaN cuando filtraba un día sin ventas»
+
+| Campo | Detalle |
+|-------|---------|
+| **Síntoma** | Al filtrar un día sin ventas, el ticket promedio mostraba `NaN`. |
+| **Entrada que lo produce** | `ventasDelDia(ventas, "2026-09-07")`, que devuelve `[]`, pasado a un ticket promedio. |
+| **Hipótesis** | Con cero ventas la fórmula divide `0 / 0`, y en JavaScript eso da `NaN`. |
+| **Prueba realizada** | `console.log` de la entrada (`[]`, length 0) y del resultado de la versión preliminar (`NaN`); `Number.isNaN(...)` → `true`. Se descartó la alternativa «cantidad 0»: con una sola venta de cantidad 0 la preliminar da `0` (0 ÷ 1), no `NaN`. |
+| **Causa** | La versión preliminar divide el total entre `datos.length` sin comprobar que sea mayor que 0. |
+| **Corrección** | `ticketPromedio` cuenta solo las ventas válidas y, si ese contador es 0, devuelve `0` antes de dividir. `resumenGeneral` y el reporte muestran `$ 0` y «Sin ventas». |
+| **Demostración de que ya no ocurre** | `ticketPromedio(ventasDelDia(ventas, "2026-09-07"))` → `0`; `resumenGeneral` de ese día no contiene `NaN` (`assert` en `depurar.js`) y el reporte lo imprime sin errores. |
+
+**Hallazgo adicional:** la versión preliminar divide entre **todos** los registros (12), incluida la venta con cantidad 0, y daría un ticket de 82.083,33. La v0.1 divide entre las ventas válidas (11) y da 89.545,45, que es lo que pide la definición de ticket promedio.
+
+### Mapa final: cada función y las cinco preguntas sobre colecciones
+
+| Función | ¿Qué recorro? | ¿Qué filtro? | ¿Qué transformo? | ¿Qué acumulo? | ¿Cómo agrupo? |
+|---------|---------------|--------------|------------------|---------------|---------------|
+| `valorVenta` | una venta | no aplica | `cantidad × precio` | no aplica | no aplica |
+| `totalVendido` | todas las ventas (`for...of`) | nada | cada venta → su valor | suma de valores | no agrupa |
+| `unidadesVendidas` | todas (`for...of`) | nada | no transforma | suma de `cantidad` | no agrupa |
+| `ventaMayor` | todas (`for...of`) | solo válidas (`cantidad > 0`) | no transforma | el registro de mayor valor (máximo) | no agrupa |
+| `ticketPromedio` | todas (`for...of`) | solo válidas | cada venta → su valor | total y contador de válidas | no agrupa |
+| `ventasPorCiudad` | todas (`for...of`) | ciudad igual a la buscada (normalizada) | cada venta → su valor | suma de valores | no agrupa |
+| `totalVendidoM` | todas | nada | `map` a valor | `reduce` suma | no agrupa |
+| `unidadesVendidasM` | todas | nada | `map` a cantidad | `reduce` suma | no agrupa |
+| `ventasPorCiudadM` | todas | `filter` por ciudad | `map` a valor | `reduce` suma | no agrupa |
+| `totalPorCiudad` | todas | nada | ciudad normalizada + valor | suma por ciudad | diccionario por ciudad |
+| `unidadesPorProducto` | todas | nada | nombre de producto sin espacios | suma de unidades por producto | diccionario por producto |
+| `topProductosPorValor` | todas y luego las entradas del diccionario | `slice(0, k)` | `map` a `{ producto, valor }` | suma de valor por producto | diccionario por producto + orden descendente |
+| `ventasDelDia` | todas | `filter` por fecha | no transforma | no acumula | no agrupa (devuelve el subconjunto) |
+| `resumenGeneral` | un conjunto de ventas (todas o las de un día) | `filter(esVentaValida)` para contar | combina otros indicadores | total, unidades, contador de válidas, ticket y mayor | no agrupa |
+
+### Revisión final de criterios del Día 1
+
+| Criterio | Estado |
+|----------|--------|
+| `node src/explorar.js` muestra cantidad, primero, último, posición 4 y tabla | cumple |
+| 12 registros idénticos a la muestra (incluidos sus errores) | cumple (`assert.deepStrictEqual` contra `DB-CAFE.txt`) |
+| `totalVendido` = 985.000; `ventasPorCiudad(ventas, "Medellín")` incluye la venta de `"medellín"` | cumple |
+| Ninguna función falla ni devuelve `NaN` con el arreglo vacío | cumple (`node src/pruebas.js`, 24/24) |
+| Sin `map`, `filter` ni `reduce` en las funciones del MiniReto 2 | cumple (solo `for...of`) |
+| `verificar.js` muestra OK en todos los pares | cumple (31/31) |
+| `totalPorCiudad` con exactamente 4 ciudades, sin duplicados | cumple |
+| `topProductosPorValor(ventas, 3)` ordenado de mayor a menor; `ventas` conserva el orden | cumple |
+| `node src/reporte.js` sin errores, `NaN` ni `undefined` | cumple |
+| Día sin ventas con ceros y mensaje claro | cumple |
+| Bitácora con diccionario de datos, casos borde, pseudocódigo, trazas, errores y mapa de preguntas | cumple |
+| Un commit por MiniReto | cumple (ver `git log`) |

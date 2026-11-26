@@ -153,6 +153,28 @@ function topProductosPorValor(ventas, k) {
   return copia.slice(0, k).map(([producto, valor]) => ({ producto, valor }));
 }
 
+// ---------------------------------------------------------------------------
+// MiniReto 4 · Funciones de apoyo para el reporte
+// ---------------------------------------------------------------------------
+
+// Ventas registradas en una fecha ("AAAA-MM-DD"). Si no hay ninguna → [] (nunca null ni error).
+function ventasDelDia(ventas, fecha) {
+  const dia = typeof fecha === "string" ? fecha.trim() : "";
+  return ventas.filter((venta) => venta.fecha === dia);
+}
+
+// Resumen de cualquier conjunto de ventas (todo el historial o un solo día).
+// Con un arreglo vacío devuelve ceros y ventaMayor null: nunca NaN ni undefined.
+function resumenGeneral(ventas) {
+  return {
+    totalVendido: totalVendido(ventas),
+    unidades: unidadesVendidas(ventas),
+    ventasValidas: ventas.filter(esVentaValida).length,
+    ticketPromedio: ticketPromedio(ventas),
+    ventaMayor: ventaMayor(ventas),
+  };
+}
+
 module.exports = {
   normalizarTexto,
   esVentaValida,
@@ -169,4 +191,6 @@ module.exports = {
   totalPorCiudad,
   unidadesPorProducto,
   topProductosPorValor,
+  ventasDelDia,
+  resumenGeneral,
 };
