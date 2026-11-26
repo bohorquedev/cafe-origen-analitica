@@ -45,3 +45,145 @@ Cada elemento del arreglo `ventas` es un objeto que representa **una línea de v
 ### Verificación de integridad de datos
 
 Se comparó `src/datos.js` con `DB-CAFE.txt` usando `assert.deepStrictEqual`: los 12 registros son idénticos, incluidos sus errores.
+
+---
+
+## MiniReto 2 · Indicadores con ciclos
+
+### Plan en pseudocódigo (escrito antes de programar)
+
+**`valorVenta(venta)`**
+```
+ENTRADA: una venta
+RETORNAR venta.cantidad × venta.precio
+```
+
+**`totalVendido(ventas)`** · patrón acumulador
+```
+total ← 0                          // 0 es el neutro de la suma
+PARA CADA venta EN ventas:         // recorro todas las ventas
+    total ← total + valorVenta(venta)
+RETORNAR total
+```
+
+**`unidadesVendidas(ventas)`** · patrón acumulador
+```
+unidades ← 0
+PARA CADA venta EN ventas:
+    unidades ← unidades + venta.cantidad
+RETORNAR unidades
+```
+
+**`ventaMayor(ventas)`** · patrón máximo (devuelve el registro, no el valor)
+```
+mayor ← null                       // aún no hay candidata
+PARA CADA venta EN ventas:
+    SI venta NO es válida (cantidad = 0): SALTAR
+    SI mayor = null  O  valorVenta(venta) > valorVenta(mayor):
+        mayor ← venta
+RETORNAR mayor
+```
+Empate: se conserva la primera encontrada, porque se compara con `>` estricto.
+
+**`ticketPromedio(ventas)`** · acumulador + contador
+```
+total ← 0 ; validas ← 0
+PARA CADA venta EN ventas:
+    SI venta.cantidad > 0:         // condición: solo ventas válidas
+        total ← total + valorVenta(venta)
+        validas ← validas + 1
+SI validas = 0: RETORNAR 0         // evita la división 0/0 = NaN
+RETORNAR total / validas
+```
+
+**`ventasPorCiudad(ventas, ciudad)`** · acumulador con condición
+```
+objetivo ← normalizar(ciudad)      // trim + minúsculas
+total ← 0
+PARA CADA venta EN ventas:
+    SI normalizar(venta.ciudad) = objetivo:
+        total ← total + valorVenta(venta)
+RETORNAR total
+```
+
+| Indicador | Qué recorro | Condición | Qué acumulo | Valor inicial |
+|-----------|-------------|-----------|-------------|---------------|
+| `totalVendido` | todas las ventas | ninguna | suma de `cantidad × precio` | `0` |
+| `unidadesVendidas` | todas las ventas | ninguna | suma de `cantidad` | `0` |
+| `ventaMayor` | todas las ventas | venta válida y valor mayor que el máximo actual | el registro mayor | `null` |
+| `ticketPromedio` | todas las ventas | `cantidad > 0` | total y contador de válidas | `0` y `0` |
+| `ventasPorCiudad` | todas las ventas | ciudad normalizada igual a la buscada | suma de `cantidad × precio` | `0` |
+
+### Decisiones: qué devuelve cada función con el arreglo vacío
+
+| Función | `[]` devuelve | Justificación |
+|---------|---------------|---------------|
+| `totalVendido` | `0` | Suma vacía: el valor inicial del acumulador. |
+| `unidadesVendidas` | `0` | Igual que el total. |
+| `ventaMayor` | `null` | No existe ningún registro que devolver. `null` indica "no hay" de forma explícita y quien la llame debe revisarlo. |
+| `ticketPromedio` | `0` | Dividir por cero daría `NaN`; se prefiere un `0` seguro para mostrar en un reporte. |
+| `ventasPorCiudad` | `0` | Ninguna venta en esa ciudad. |
+
+Reglas adicionales: `ventaMayor` y `ticketPromedio` ignoran las ventas con `cantidad = 0` (caso borde 2 del MiniReto 1). Si un arreglo solo trae ventas no válidas, se comporta como si estuviera vacío.
+
+### Pruebas (`node src/pruebas.js`)
+
+Cada función se prueba con tres entradas: arreglo completo (12 ventas), arreglo de un solo elemento (`id 1`, 84.000) y arreglo vacío.
+
+| Función | Completo | Un elemento (`id 1`) | Vacío |
+|---------|----------|----------------------|-------|
+| `totalVendido` | 985.000 | 84.000 | 0 |
+| `unidadesVendidas` | 21 | 2 | 0 |
+| `ventaMayor` | `id 10` (168.000) | `id 1` | `null` |
+| `ticketPromedio` | 89.545,45 | 84.000 | 0 |
+| `ventasPorCiudad("Medellín")` | 356.000 | 84.000 | 0 |
+
+Casos extra: `ventaMayor([solo id 8])` → `null`; `ticketPromedio([solo id 8])` → `0`; `ventasPorCiudad(ventas, "  BOGOTÁ ")` → 276.000; `ventasPorCiudad(ventas, "Neiva")` → 0; una venta con ciudad `"medellín "` (minúscula y espacio final) se suma a Medellín (135.000). Resultado: **24/24 pruebas correctas**, sin `NaN` en ninguna.
+
+Valores de las ciudades con la muestra completa (calculados a mano y confirmados): Medellín 356.000 · Bogotá 276.000 · Cali 185.000 · Pereira 168.000 (suma 985.000).
+
+### Trazas manuales
+
+**Traza 1 · `totalVendido(ventas)`** (patrón acumulador, `total` inicia en 0)
+
+| Paso | `id` | `cantidad × precio` | `valorVenta` | `total` después |
+|------|------|---------------------|--------------|-----------------|
+| 1 | 1 | 2 × 42.000 | 84.000 | 84.000 |
+| 2 | 2 | 1 × 26.000 | 26.000 | 110.000 |
+| 3 | 3 | 1 × 95.000 | 95.000 | 205.000 |
+| 4 | 4 | 1 × 42.000 | 42.000 | 247.000 |
+| 5 | 5 | 3 × 45.000 | 135.000 | 382.000 |
+| 6 | 6 | 2 × 26.000 | 52.000 | 434.000 |
+| 7 | 7 | 1 × 120.000 | 120.000 | 554.000 |
+| 8 | 8 | 0 × 42.000 | 0 | 554.000 |
+| 9 | 9 | 2 × 45.000 | 90.000 | 644.000 |
+| 10 | 10 | 4 × 42.000 | 168.000 | 812.000 |
+| 11 | 11 | 1 × 95.000 | 95.000 | 907.000 |
+| 12 | 12 | 3 × 26.000 | 78.000 | **985.000** |
+
+Coincide con el programa: `totalVendido(ventas)` → 985000.
+
+**Traza 2 · `ventaMayor(ventas)`** (patrón máximo, `mayor` inicia en `null`)
+
+| `id` | Valor | ¿Válida? | Comparación | `mayor` después |
+|------|-------|----------|-------------|-----------------|
+| 1 | 84.000 | sí | `mayor = null` | `id 1` (84.000) |
+| 2 | 26.000 | sí | 26.000 > 84.000 → no | `id 1` |
+| 3 | 95.000 | sí | 95.000 > 84.000 → sí | `id 3` (95.000) |
+| 4 | 42.000 | sí | no | `id 3` |
+| 5 | 135.000 | sí | 135.000 > 95.000 → sí | `id 5` (135.000) |
+| 6 | 52.000 | sí | no | `id 5` |
+| 7 | 120.000 | sí | 120.000 > 135.000 → no | `id 5` |
+| 8 | 0 | **no** (cantidad 0) | se salta | `id 5` |
+| 9 | 90.000 | sí | no | `id 5` |
+| 10 | 168.000 | sí | 168.000 > 135.000 → sí | `id 10` (168.000) |
+| 11 | 95.000 | sí | no | `id 10` |
+| 12 | 78.000 | sí | no | **`id 10`** |
+
+Coincide con el programa: la venta mayor es `id 10` (C07, Pereira, 4 × 42.000 = 168.000).
+
+**Traza 3 · `ticketPromedio(ventas)`**: 985.000 de total ÷ 11 ventas válidas (12 menos la `id 8`) = 89.545,45. Coincide con el programa.
+
+### Observación sobre el enunciado
+
+El enunciado describe la venta como `"medellín "` (con espacio final). En el archivo entregado (`DB-CAFE.txt`) la ciudad del `id 5` es `"medellín"` **sin** espacio. Se respetó el dato tal cual y se normaliza con `trim()` + `toLowerCase()`, por lo que ambas versiones funcionan (hay una prueba para cada una).
