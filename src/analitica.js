@@ -81,6 +81,78 @@ function ventasPorCiudad(ventas, ciudad) {
   return total;
 }
 
+// ---------------------------------------------------------------------------
+// MiniReto 3 · Versiones con métodos de arreglo, agrupaciones y rankings
+// Cada versión "M" debe dar exactamente el mismo resultado que su ciclo (ver verificar.js).
+// ---------------------------------------------------------------------------
+
+// Total vendido: transformo cada venta en su valor (map) y acumulo (reduce, inicio 0).
+function totalVendidoM(ventas) {
+  return ventas
+    .map((venta) => valorVenta(venta))
+    .reduce((total, valor) => total + valor, 0);
+}
+
+// Unidades vendidas: transformo cada venta en su cantidad (map) y acumulo (reduce, inicio 0).
+function unidadesVendidasM(ventas) {
+  return ventas
+    .map((venta) => venta.cantidad)
+    .reduce((unidades, cantidad) => unidades + cantidad, 0);
+}
+
+// Ventas de una ciudad: filtro por ciudad normalizada, transformo a valor y acumulo.
+function ventasPorCiudadM(ventas, ciudad) {
+  const objetivo = normalizarTexto(ciudad);
+  return ventas
+    .filter((venta) => normalizarTexto(venta.ciudad) === objetivo)
+    .map((venta) => valorVenta(venta))
+    .reduce((total, valor) => total + valor, 0);
+}
+
+// Nombre de ciudad listo para agrupar y mostrar: "  bogotá " → "Bogotá".
+function nombreCiudad(ciudad) {
+  return normalizarTexto(ciudad)
+    .split(/\s+/)
+    .map((palabra) => palabra.charAt(0).toUpperCase() + palabra.slice(1))
+    .join(" ");
+}
+
+// Diccionario { ciudad: totalVendido } con los nombres normalizados (sin grupos duplicados).
+function totalPorCiudad(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    const ciudad = nombreCiudad(venta.ciudad);
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+}
+
+// Diccionario { producto: unidadesVendidas }.
+function unidadesPorProducto(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    const producto = venta.producto.trim();
+    grupos[producto] = (grupos[producto] || 0) + venta.cantidad;
+    return grupos;
+  }, {});
+}
+
+// Los k productos que más dinero generaron, de mayor a menor: [{ producto, valor }].
+// No modifica `ventas`: se ordena una COPIA de las entradas del diccionario.
+// Desempate por nombre para que el resultado sea siempre el mismo.
+function topProductosPorValor(ventas, k) {
+  if (!Number.isInteger(k) || k <= 0) return [];
+
+  const valorPorProducto = ventas.reduce((grupos, venta) => {
+    const producto = venta.producto.trim();
+    grupos[producto] = (grupos[producto] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+
+  const copia = [...Object.entries(valorPorProducto)];
+  copia.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  return copia.slice(0, k).map(([producto, valor]) => ({ producto, valor }));
+}
+
 module.exports = {
   normalizarTexto,
   esVentaValida,
@@ -90,4 +162,11 @@ module.exports = {
   ventaMayor,
   ticketPromedio,
   ventasPorCiudad,
+  totalVendidoM,
+  unidadesVendidasM,
+  ventasPorCiudadM,
+  nombreCiudad,
+  totalPorCiudad,
+  unidadesPorProducto,
+  topProductosPorValor,
 };

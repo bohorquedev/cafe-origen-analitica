@@ -187,3 +187,70 @@ Coincide con el programa: la venta mayor es `id 10` (C07, Pereira, 4 × 42.000 =
 ### Observación sobre el enunciado
 
 El enunciado describe la venta como `"medellín "` (con espacio final). En el archivo entregado (`DB-CAFE.txt`) la ciudad del `id 5` es `"medellín"` **sin** espacio. Se respetó el dato tal cual y se normaliza con `trim()` + `toLowerCase()`, por lo que ambas versiones funcionan (hay una prueba para cada una).
+
+---
+
+## MiniReto 3 · Métodos de arreglo, agrupaciones y rankings
+
+### Las cinco preguntas de la sesión aplicadas a cada función
+
+| Función | ¿Qué recorro? | ¿Qué filtro? | ¿Qué transformo? | ¿Qué acumulo? | ¿Cómo agrupo? |
+|---------|---------------|--------------|------------------|---------------|---------------|
+| `totalVendidoM` | todas las ventas | nada | cada venta → su valor (`map` con `valorVenta`) | suma de valores (`reduce`, inicio `0`) | no agrupa |
+| `unidadesVendidasM` | todas las ventas | nada | cada venta → su `cantidad` (`map`) | suma de cantidades (`reduce`, inicio `0`) | no agrupa |
+| `ventasPorCiudadM` | todas las ventas | las de la ciudad buscada, comparando con `trim()` + `toLowerCase()` (`filter`) | cada venta filtrada → su valor (`map`) | suma de valores (`reduce`, inicio `0`) | no agrupa (una sola ciudad) |
+| `totalPorCiudad` | todas las ventas | nada (cantidad 0 aporta 0) | nombre de ciudad normalizado (`nombreCiudad`) y valor de la venta | suma del valor dentro de cada ciudad | **diccionario** `{ ciudad: total }`; la clave es la ciudad normalizada |
+| `unidadesPorProducto` | todas las ventas | nada | nombre del producto sin espacios sobrantes | suma de `cantidad` por producto | **diccionario** `{ producto: unidades }` |
+| `topProductosPorValor` | todas las ventas, luego las entradas del diccionario | con `slice(0, k)` me quedo solo con los k primeros | cada venta → su valor; cada entrada → `{ producto, valor }` | suma de valor por producto | **diccionario** `{ producto: valor }`, luego `Object.entries` y **ordenamiento** descendente por valor |
+
+### Decisiones de diseño
+
+- **Valor inicial en cada `reduce`** (`0` o `{}`): sin él, un arreglo vacío lanzaría error. Con él, `totalVendidoM([])` devuelve `0`, igual que el ciclo.
+- **Normalización de ciudad:** `nombreCiudad` aplica `trim()` + `toLowerCase()` y pone la primera letra de cada palabra en mayúscula. Así `"medellín"` y `"Medellín"` caen en la misma clave `"Medellín"`, y los nombres de salida coinciden con los del enunciado.
+- **Orden sin modificar el original:** `topProductosPorValor` nunca ordena `ventas`. `Object.entries` crea un arreglo nuevo y además se copia con el operador de propagación (`[...Object.entries(...)]`) antes de `sort`, porque `sort` modifica el arreglo sobre el que se llama.
+- **`sort` con función de comparación:** `(a, b) => b[1] - a[1]` ordena de mayor a menor valor. Sin ella, `sort` compara como texto y "9" quedaría por encima de "10". Se agrega desempate alfabético para que el resultado siempre sea el mismo.
+- **Entrada inválida de `k`:** si `k` no es un entero positivo (0, negativo, decimal, texto) devuelve `[]`. Sin esto, `slice(0, -1)` descartaría el último elemento sin avisar.
+- **Productos con valor 0:** la venta `id 8` suma 0 al valor de Origen Huila 500 g, así que no altera el ranking.
+
+### Verificación ciclo vs. método (`node src/verificar.js`)
+
+`verificar.js` ejecuta cada par con los tres tipos de entrada (completo, un elemento, vacío) y con seis ciudades (Medellín, Bogotá, Cali, Pereira, `"  BOGOTÁ "` y Neiva, que no existe). Resultado: **todos los pares salen "OK"** (31/31 verificaciones).
+
+| Par | Completo | Un elemento | Vacío |
+|-----|----------|-------------|-------|
+| `totalVendido` / `totalVendidoM` | 985.000 / 985.000 · OK | 84.000 / 84.000 · OK | 0 / 0 · OK |
+| `unidadesVendidas` / `unidadesVendidasM` | 21 / 21 · OK | 2 / 2 · OK | 0 / 0 · OK |
+| `ventasPorCiudad` / `ventasPorCiudadM` (6 ciudades) | OK | OK | OK |
+
+### Resultados de las agrupaciones
+
+`totalPorCiudad(ventas)` → exactamente 4 grupos, sin duplicados, y su suma es 985.000:
+
+| Ciudad | Total |
+|--------|-------|
+| Medellín | 356.000 |
+| Bogotá | 276.000 |
+| Cali | 185.000 |
+| Pereira | 168.000 |
+
+`unidadesPorProducto(ventas)`:
+
+| Producto | Unidades |
+|----------|----------|
+| Origen Huila 500 g | 7 |
+| Origen Nariño 250 g | 6 |
+| Origen Sierra 500 g | 5 |
+| Prensa francesa | 2 |
+| Molino manual | 1 |
+
+`topProductosPorValor(ventas, 3)`:
+
+| # | Producto | Valor generado |
+|---|----------|----------------|
+| 1 | Origen Huila 500 g | 294.000 |
+| 2 | Origen Sierra 500 g | 225.000 |
+| 3 | Prensa francesa | 190.000 |
+
+Quedan fuera el Origen Nariño 250 g (156.000) y el Molino manual (120.000). Nota: la Prensa francesa vende solo 2 unidades, pero entra al top 3 por su precio alto. El ranking por unidades y el ranking por dinero son distintos.
+
+Tras llamar a todas las funciones, `ventas` conserva el orden original (ids 1 a 12), comprobado en `verificar.js`.
