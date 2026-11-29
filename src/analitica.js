@@ -175,6 +175,136 @@ function resumenGeneral(ventas) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// MiniReto 5 · Versiones instrumentadas (cuentan operaciones) y función constante
+// Reciben un objeto `contador` ({ operaciones: 0 }) que se pasa por referencia:
+// la función lo modifica y quien la llama lee el resultado después.
+// Cuentan lo mismo que el código original hace: visitas a elementos y comparaciones.
+// ---------------------------------------------------------------------------
+
+// totalVendido: 1 operación por venta visitada → n.
+function totalVendidoInstrumentada(ventas, contador) {
+  let total = 0;
+  for (const venta of ventas) {
+    contador.operaciones += 1; // visita
+    total += valorVenta(venta);
+  }
+  return total;
+}
+
+// ventaMayor: por venta, 1 visita + 1 comparación de validez (cantidad > 0)
+// + 1 comparación contra el máximo actual → 3 por venta (3n).
+function ventaMayorInstrumentada(ventas, contador) {
+  let mayor = null;
+  for (const venta of ventas) {
+    contador.operaciones += 1; // visita
+    contador.operaciones += 1; // comparación: ¿es válida?
+    if (!esVentaValida(venta)) continue;
+    contador.operaciones += 1; // comparación: ¿supera al máximo actual?
+    if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+      mayor = venta;
+    }
+  }
+  return mayor;
+}
+
+// totalPorCiudad: por venta, 1 visita + 1 consulta al diccionario (¿ya existe la ciudad?) → 2n.
+function totalPorCiudadInstrumentada(ventas, contador) {
+  const grupos = {};
+  for (const venta of ventas) {
+    contador.operaciones += 1; // visita
+    const ciudad = nombreCiudad(venta.ciudad);
+    contador.operaciones += 1; // consulta al diccionario
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+  }
+  return grupos;
+}
+
+// Función de complejidad CONSTANTE: devuelve la primera venta sin importar cuántas haya.
+// Siempre hace el mismo trabajo (un acceso por índice) → O(1). Arreglo vacío → null.
+function primeraVenta(ventas) {
+  return ventas.length > 0 ? ventas[0] : null;
+}
+
+function primeraVentaInstrumentada(ventas, contador) {
+  contador.operaciones += 1; // un único acceso por índice
+  return primeraVenta(ventas);
+}
+
+// ---------------------------------------------------------------------------
+// MiniReto 6 · Clientes recurrentes (función del compañero, diagnosticada)
+// ---------------------------------------------------------------------------
+
+// Devuelve los códigos de los clientes que compraron más de una vez.
+// Es correcta, pero compara cada venta con todas las posteriores: ciclos anidados → O(n²).
+// Se conserva tal cual la escribió el compañero para poder medirla (ver RENDIMIENTO.md).
+function clientesRecurrentes(ventas) {
+  const recurrentes = [];
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      if (
+        ventas[i].cliente === ventas[j].cliente &&
+        !recurrentes.includes(ventas[i].cliente)
+      ) {
+        recurrentes.push(ventas[i].cliente);
+      }
+    }
+  }
+  return recurrentes;
+}
+
+// Misma lógica y mismo resultado, pero cuenta el trabajo en `contador`:
+//   comparaciones     → veces que se evalúa ventas[i].cliente === ventas[j].cliente
+//   llamadasIncludes  → veces que se consulta la lista de recurrentes
+//   elementosIncludes → elementos que `includes` tiene que revisar en total
+// (indexOf se usa solo para saber en qué posición terminó la búsqueda).
+function clientesRecurrentesInstrumentada(ventas, contador) {
+  const recurrentes = [];
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      contador.comparaciones += 1;
+      if (ventas[i].cliente === ventas[j].cliente) {
+        contador.llamadasIncludes += 1;
+        const posicion = recurrentes.indexOf(ventas[i].cliente);
+        contador.elementosIncludes += posicion === -1 ? recurrentes.length : posicion + 1;
+        if (posicion === -1) {
+          recurrentes.push(ventas[i].cliente);
+        }
+      }
+    }
+  }
+  return recurrentes;
+}
+
+// ---------------------------------------------------------------------------
+// MiniReto 7 · Total de una ciudad: cadena de métodos frente a recorrido único
+// ---------------------------------------------------------------------------
+
+// Versión en cadena: map → filter → map → reduce. Se lee de corrido, pero:
+//   · hace 4 recorridos (2 sobre las n ventas y 2 sobre las m de la ciudad),
+//   · crea 3 arreglos nuevos (de tamaño n, m y m) y n objetos copia → O(n) en memoria.
+function totalCiudadCadena(ventas, ciudad) {
+  const objetivo = normalizarTexto(ciudad);
+  return ventas
+    .map((venta) => ({ ...venta, ciudad: normalizarTexto(venta.ciudad) })) // normaliza las ciudades
+    .filter((venta) => venta.ciudad === objetivo)                          // se queda con la ciudad
+    .map((venta) => valorVenta(venta))                                     // calcula el valor
+    .reduce((total, valor) => total + valor, 0);                           // suma
+}
+
+// Versión de una pasada: 1 solo ciclo, 0 arreglos intermedios → O(n) en tiempo y O(1) en memoria.
+// Es la versión oficial del motor (ver `totalCiudad` en las exportaciones y la bitácora).
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const objetivo = normalizarTexto(ciudad);
+  let total = 0;
+  for (const venta of ventas) {
+    if (normalizarTexto(venta.ciudad) === objetivo) {
+      total += valorVenta(venta);
+    }
+  }
+  return total;
+}
+
 module.exports = {
   normalizarTexto,
   esVentaValida,
@@ -193,4 +323,14 @@ module.exports = {
   topProductosPorValor,
   ventasDelDia,
   resumenGeneral,
+  totalVendidoInstrumentada,
+  ventaMayorInstrumentada,
+  totalPorCiudadInstrumentada,
+  primeraVenta,
+  primeraVentaInstrumentada,
+  clientesRecurrentes,
+  clientesRecurrentesInstrumentada,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
+  totalCiudad: totalCiudadUnaPasada,
 };

@@ -1,4 +1,4 @@
-# Café Origen · Motor de analítica (v0.1)
+# Café Origen · Motor de analítica (v0.2)
 
 Café Origen es una tostadora de café de especialidad de Medellín que vende en tienda física, en ferias y por pedidos en línea a varias ciudades del país. Este proyecto, desarrollado por **Nodo Digital**, es la primera versión de su **motor de analítica**: la lógica que responde preguntas de negocio sobre el historial de ventas. No tiene pantallas: se ejecuta por consola con Node.js.
 
@@ -23,6 +23,17 @@ node src/verificar.js   # Comprueba que cada versión con métodos da lo mismo q
 node src/depurar.js     # Reproduce los dos errores reportados y demuestra que ya no ocurren
 ```
 
+Herramientas de rendimiento (Día 2):
+
+```bash
+node src/medir.js              # Cuenta operaciones de cada función con n = 100 a 100.000
+node src/medirRecurrentes.js   # Tiempos de clientesRecurrentes (O(n²)); tarda cerca de 1,5 minutos
+node src/comparar.js           # Cadena de métodos frente a recorrido único: tiempo y memoria
+node src/tiempos.js            # Tiempo de todas las funciones con 10.000 y 1.000.000 de ventas
+```
+
+El análisis completo (complejidad en tiempo y espacio, proyección a 1.000.000 de ventas, riesgos y plan de optimización) está en [`RENDIMIENTO.md`](RENDIMIENTO.md).
+
 ## Preguntas de negocio que responde
 
 | Pregunta | Función |
@@ -36,6 +47,7 @@ node src/depurar.js     # Reproduce los dos errores reportados y demuestra que y
 | ¿Cuántas unidades vendimos de cada producto? | `unidadesPorProducto` |
 | ¿Cuáles son los productos que más dinero generaron? | `topProductosPorValor` |
 | ¿Cómo nos fue un día concreto? | `ventasDelDia` + `resumenGeneral` |
+| ¿Qué clientes compraron más de una vez? | `clientesRecurrentes` (lenta con muchos datos: ver `RENDIMIENTO.md`) |
 
 ## Estructura
 
@@ -48,8 +60,14 @@ cafe-origen-analitica/
 │   ├── pruebas.js      # Pruebas de los indicadores con ciclos
 │   ├── verificar.js    # Comparación ciclo vs. método
 │   ├── reporte.js      # Reporte de negocio por consola
-│   └── depurar.js      # Reproducción de los errores reportados
+│   ├── depurar.js      # Reproducción de los errores reportados
+│   ├── generador.js    # Generador de ventas de prueba de cualquier tamaño
+│   ├── medir.js        # Conteo de operaciones
+│   ├── medirRecurrentes.js  # Diagnóstico de clientesRecurrentes
+│   ├── comparar.js     # Cadena de métodos frente a una pasada
+│   └── tiempos.js      # Tiempos de todas las funciones
 ├── bitacora.md         # Pseudocódigo, pruebas, trazas y decisiones
+├── RENDIMIENTO.md      # Informe de rendimiento (tiempo y memoria)
 └── README.md
 ```
 
