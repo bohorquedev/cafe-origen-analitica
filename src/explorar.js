@@ -1,4 +1,4 @@
-// MiniReto 1: exploración inicial del historial de ventas.
+
 const { ventas } = require("./datos");
 
 console.log("=== Exploración de ventas ===");

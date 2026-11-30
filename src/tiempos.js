@@ -1,16 +1,15 @@
-// MiniReto 8: tiempo de TODAS las funciones del motor con 10.000 ventas (insumo de RENDIMIENTO.md)
-// y validación de las proyecciones lineales con 1.000.000 de ventas.
-// Ejecutar con: node src/tiempos.js
+
 const { performance } = require("perf_hooks");
 const { generarVentas } = require("./generador");
 const A = require("./analitica");
+const { catalogo } = require("./catalogo");
 
 function mediana(numeros) {
   const orden = [...numeros].sort((a, b) => a - b);
   return orden[Math.floor(orden.length / 2)];
 }
 
-// Mediana (en ms) de `repeticiones` ejecuciones, tras 3 de calentamiento.
+
 function medirMs(funcion, repeticiones) {
   for (let k = 0; k < 3; k++) funcion();
   const tiempos = [];
@@ -22,7 +21,7 @@ function medirMs(funcion, repeticiones) {
   return mediana(tiempos);
 }
 
-// Para funciones de costo constante: nanosegundos por llamada (promedio de muchas llamadas).
+
 function medirNsPorLlamada(funcion) {
   const LLAMADAS = 2000000;
   for (let k = 0; k < 100000; k++) funcion();
@@ -35,7 +34,7 @@ const N = 10000;
 const ventas = generarVentas(N);
 const una = ventas[0];
 
-// ---- Funciones que recorren las ventas: tiempo con n = 10.000 ----------------
+
 const recorren = [
   ["totalVendido", (v) => A.totalVendido(v)],
   ["unidadesVendidas", (v) => A.unidadesVendidas(v)],
@@ -52,6 +51,13 @@ const recorren = [
   ["resumenGeneral", (v) => A.resumenGeneral(v)],
   ["totalCiudadCadena", (v) => A.totalCiudadCadena(v, "Medellín")],
   ["totalCiudadUnaPasada", (v) => A.totalCiudadUnaPasada(v, "Medellín")],
+  // Día 3
+  ["clientesRecurrentesSet", (v) => A.clientesRecurrentesSet(v)],
+  ["comprasPorCliente", (v) => A.comprasPorCliente(v)],
+  ["clientesRecurrentesMap", (v) => A.clientesRecurrentesMap(v)],
+  ["productoEstrellaPorCiudad", (v) => A.productoEstrellaPorCiudad(v)],
+  ["primerClienteUnico", (v) => A.primerClienteUnico(v)],
+  ["totalesPorDia", (v) => A.totalesPorDia(v)],
 ];
 
 console.log(`=== Tiempo con n = ${N.toLocaleString("es-CO")} ventas (mediana de 15 corridas) ===`);
@@ -59,13 +65,13 @@ const filas10k = {};
 for (const [nombre, ejecutar] of recorren) {
   filas10k[nombre] = medirMs(() => ejecutar(ventas), 15);
 }
-filas10k["clientesRecurrentes"] = medirMs(() => A.clientesRecurrentes(ventas), 5); // O(n²): menos corridas
+filas10k["clientesRecurrentes"] = medirMs(() => A.clientesRecurrentes(ventas), 5); 
 filas10k["generarVentas"] = medirMs(() => generarVentas(N), 9);
 console.table(
   Object.entries(filas10k).map(([funcion, ms]) => ({ funcion, "tiempo (ms)": Number(ms.toFixed(3)) }))
 );
 
-// ---- Funciones de costo constante ---------------------------------------------
+
 console.log("=== Funciones de costo constante: nanosegundos por llamada ===");
 const constantes = {
   valorVenta: medirNsPorLlamada(() => A.valorVenta(una)),
@@ -75,11 +81,48 @@ const constantes = {
   nombreCiudad: medirNsPorLlamada(() => A.nombreCiudad(" medellín ")),
 };
 console.table(Object.entries(constantes).map(([funcion, ns]) => ({ funcion, "ns por llamada": Number(ns.toFixed(1)) })));
-// primeraVenta con un arreglo 100 veces más grande: no debe cambiar.
+
+const constantesDia3 = {
+  comboRegaloBruta: medirNsPorLlamada(() => A.comboRegaloBruta(catalogo, 87000)),
+  comboRegalo: medirNsPorLlamada(() => A.comboRegalo(catalogo, 87000)),
+  "comboRegaloBruta (sin solución)": medirNsPorLlamada(() => A.comboRegaloBruta(catalogo, 50000)),
+  "comboRegalo (sin solución)": medirNsPorLlamada(() => A.comboRegalo(catalogo, 50000)),
+  parMasCercano: medirNsPorLlamada(() => A.parMasCercano(catalogo, 100000)),
+};
+console.table(Object.entries(constantesDia3).map(([funcion, ns]) => ({ funcion, "ns por llamada (catálogo de 8)": Number(ns.toFixed(1)) })));
+
+
+console.log("comboRegalo frente a la fuerza bruta según el tamaño del catálogo (sin solución):");
+const filasCatalogo = [];
+for (const m of [8, 50, 200, 1000, 5000]) {
+  const cat = Array.from({ length: m }, (_, i) => ({ producto: `P${i}`, precio: 1000 + Math.floor(Math.random() * 1000000) }));
+  const reps = m >= 1000 ? 9 : 31;
+  const brutaMs = medirMs(() => { for (let r = 0; r < 20; r++) A.comboRegaloBruta(cat, 1); }, reps) / 20;
+  const mapaMs = medirMs(() => { for (let r = 0; r < 20; r++) A.comboRegalo(cat, 1); }, reps) / 20;
+  filasCatalogo.push({
+    "productos m": m,
+    "pares de la bruta m(m−1)/2": (m * (m - 1)) / 2,
+    "bruta (µs)": Number((brutaMs * 1000).toFixed(2)),
+    "con Map (µs)": Number((mapaMs * 1000).toFixed(2)),
+    "gana": brutaMs < mapaMs ? "fuerza bruta" : "Map",
+  });
+}
+console.table(filasCatalogo);
+
+
+const diasAleatorios = Array.from({ length: N }, () => Math.floor(Math.random() * 1000));
+console.log("mejorSemana / mejorSemanaBruta con 10.000 días:");
+console.table([7, 1000].map((k) => ({
+  k,
+  "mejorSemanaBruta (ms)": Number(medirMs(() => A.mejorSemanaBruta(diasAleatorios, k), 9).toFixed(3)),
+  "mejorSemana (ms)": Number(medirMs(() => A.mejorSemana(diasAleatorios, k), 15).toFixed(3)),
+})));
+
+
 const enorme = generarVentas(1000000);
 console.log(`primeraVenta con 1.000.000 de ventas: ${medirNsPorLlamada(() => A.primeraVenta(enorme)).toFixed(1)} ns por llamada (con 10.000: ${constantes.primeraVenta.toFixed(1)} ns)`);
 
-// ---- Validación: proyección lineal (× 100) frente a medición real con 1.000.000 ----
+
 console.log("\n=== Funciones O(n): proyección (tiempo con 10.000 × 100) frente a medición real con 1.000.000 ===");
 const validacion = [];
 for (const [nombre, ejecutar] of recorren) {
@@ -94,7 +137,6 @@ for (const [nombre, ejecutar] of recorren) {
 }
 console.table(validacion);
 
-// ---- Reporte completo (las 4 secciones del Día 1) con 1.000.000 --------------------
 const reporte = (v) => {
   A.resumenGeneral(v);
   A.totalPorCiudad(v);

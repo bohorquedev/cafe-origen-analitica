@@ -1,27 +1,18 @@
-// Módulo de funciones de análisis de Café Origen.
-// Ninguna función usa variables globales: todo llega por parámetros y sale por retorno.
 
-// ---------------------------------------------------------------------------
-// MiniReto 2 · Indicadores básicos con ciclos for...of
-// ---------------------------------------------------------------------------
-
-// Normaliza un texto para compararlo: sin espacios en los extremos y en minúsculas.
 function normalizarTexto(texto) {
   if (typeof texto !== "string") return "";
   return texto.trim().toLowerCase();
 }
 
-// Una venta es válida si vendió al menos una unidad (cantidad > 0).
 function esVentaValida(venta) {
   return venta.cantidad > 0;
 }
 
-// Valor de una venta: cantidad × precio unitario.
+
 function valorVenta(venta) {
   return venta.cantidad * venta.precio;
 }
 
-// Patrón ACUMULADOR: suma el valor de todas las ventas. Arreglo vacío → 0.
 function totalVendido(ventas) {
   let total = 0;
   for (const venta of ventas) {
@@ -30,7 +21,7 @@ function totalVendido(ventas) {
   return total;
 }
 
-// Patrón ACUMULADOR: suma las unidades vendidas. Arreglo vacío → 0.
+
 function unidadesVendidas(ventas) {
   let unidades = 0;
   for (const venta of ventas) {
@@ -39,9 +30,6 @@ function unidadesVendidas(ventas) {
   return unidades;
 }
 
-// Patrón MÁXIMO: devuelve el registro completo de la venta de mayor valor.
-// Ignora ventas no válidas (cantidad 0). Si no hay ventas válidas → null.
-// En caso de empate se conserva la primera encontrada (comparación estricta >).
 function ventaMayor(ventas) {
   let mayor = null;
   for (const venta of ventas) {
@@ -53,8 +41,7 @@ function ventaMayor(ventas) {
   return mayor;
 }
 
-// Patrones ACUMULADOR + CONTADOR: valor total ÷ cantidad de ventas válidas.
-// Sin ventas válidas no se puede dividir (0/0 = NaN) → devuelve 0.
+
 function ticketPromedio(ventas) {
   let total = 0;
   let validas = 0;
@@ -68,8 +55,7 @@ function ticketPromedio(ventas) {
   return total / validas;
 }
 
-// Total vendido en una ciudad; la comparación ignora mayúsculas y espacios sobrantes.
-// Arreglo vacío o ciudad sin ventas → 0.
+
 function ventasPorCiudad(ventas, ciudad) {
   const objetivo = normalizarTexto(ciudad);
   let total = 0;
@@ -81,26 +67,20 @@ function ventasPorCiudad(ventas, ciudad) {
   return total;
 }
 
-// ---------------------------------------------------------------------------
-// MiniReto 3 · Versiones con métodos de arreglo, agrupaciones y rankings
-// Cada versión "M" debe dar exactamente el mismo resultado que su ciclo (ver verificar.js).
-// ---------------------------------------------------------------------------
 
-// Total vendido: transformo cada venta en su valor (map) y acumulo (reduce, inicio 0).
 function totalVendidoM(ventas) {
   return ventas
     .map((venta) => valorVenta(venta))
     .reduce((total, valor) => total + valor, 0);
 }
 
-// Unidades vendidas: transformo cada venta en su cantidad (map) y acumulo (reduce, inicio 0).
+
 function unidadesVendidasM(ventas) {
   return ventas
     .map((venta) => venta.cantidad)
     .reduce((unidades, cantidad) => unidades + cantidad, 0);
 }
 
-// Ventas de una ciudad: filtro por ciudad normalizada, transformo a valor y acumulo.
 function ventasPorCiudadM(ventas, ciudad) {
   const objetivo = normalizarTexto(ciudad);
   return ventas
@@ -109,7 +89,7 @@ function ventasPorCiudadM(ventas, ciudad) {
     .reduce((total, valor) => total + valor, 0);
 }
 
-// Nombre de ciudad listo para agrupar y mostrar: "  bogotá " → "Bogotá".
+
 function nombreCiudad(ciudad) {
   return normalizarTexto(ciudad)
     .split(/\s+/)
@@ -117,7 +97,7 @@ function nombreCiudad(ciudad) {
     .join(" ");
 }
 
-// Diccionario { ciudad: totalVendido } con los nombres normalizados (sin grupos duplicados).
+
 function totalPorCiudad(ventas) {
   return ventas.reduce((grupos, venta) => {
     const ciudad = nombreCiudad(venta.ciudad);
@@ -126,7 +106,7 @@ function totalPorCiudad(ventas) {
   }, {});
 }
 
-// Diccionario { producto: unidadesVendidas }.
+
 function unidadesPorProducto(ventas) {
   return ventas.reduce((grupos, venta) => {
     const producto = venta.producto.trim();
@@ -135,9 +115,6 @@ function unidadesPorProducto(ventas) {
   }, {});
 }
 
-// Los k productos que más dinero generaron, de mayor a menor: [{ producto, valor }].
-// No modifica `ventas`: se ordena una COPIA de las entradas del diccionario.
-// Desempate por nombre para que el resultado sea siempre el mismo.
 function topProductosPorValor(ventas, k) {
   if (!Number.isInteger(k) || k <= 0) return [];
 
@@ -153,18 +130,12 @@ function topProductosPorValor(ventas, k) {
   return copia.slice(0, k).map(([producto, valor]) => ({ producto, valor }));
 }
 
-// ---------------------------------------------------------------------------
-// MiniReto 4 · Funciones de apoyo para el reporte
-// ---------------------------------------------------------------------------
-
-// Ventas registradas en una fecha ("AAAA-MM-DD"). Si no hay ninguna → [] (nunca null ni error).
 function ventasDelDia(ventas, fecha) {
   const dia = typeof fecha === "string" ? fecha.trim() : "";
   return ventas.filter((venta) => venta.fecha === dia);
 }
 
-// Resumen de cualquier conjunto de ventas (todo el historial o un solo día).
-// Con un arreglo vacío devuelve ceros y ventaMayor null: nunca NaN ni undefined.
+
 function resumenGeneral(ventas) {
   return {
     totalVendido: totalVendido(ventas),
@@ -175,14 +146,7 @@ function resumenGeneral(ventas) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// MiniReto 5 · Versiones instrumentadas (cuentan operaciones) y función constante
-// Reciben un objeto `contador` ({ operaciones: 0 }) que se pasa por referencia:
-// la función lo modifica y quien la llama lee el resultado después.
-// Cuentan lo mismo que el código original hace: visitas a elementos y comparaciones.
-// ---------------------------------------------------------------------------
 
-// totalVendido: 1 operación por venta visitada → n.
 function totalVendidoInstrumentada(ventas, contador) {
   let total = 0;
   for (const venta of ventas) {
@@ -192,8 +156,7 @@ function totalVendidoInstrumentada(ventas, contador) {
   return total;
 }
 
-// ventaMayor: por venta, 1 visita + 1 comparación de validez (cantidad > 0)
-// + 1 comparación contra el máximo actual → 3 por venta (3n).
+
 function ventaMayorInstrumentada(ventas, contador) {
   let mayor = null;
   for (const venta of ventas) {
@@ -208,7 +171,7 @@ function ventaMayorInstrumentada(ventas, contador) {
   return mayor;
 }
 
-// totalPorCiudad: por venta, 1 visita + 1 consulta al diccionario (¿ya existe la ciudad?) → 2n.
+
 function totalPorCiudadInstrumentada(ventas, contador) {
   const grupos = {};
   for (const venta of ventas) {
@@ -220,24 +183,16 @@ function totalPorCiudadInstrumentada(ventas, contador) {
   return grupos;
 }
 
-// Función de complejidad CONSTANTE: devuelve la primera venta sin importar cuántas haya.
-// Siempre hace el mismo trabajo (un acceso por índice) → O(1). Arreglo vacío → null.
+
 function primeraVenta(ventas) {
   return ventas.length > 0 ? ventas[0] : null;
 }
 
 function primeraVentaInstrumentada(ventas, contador) {
-  contador.operaciones += 1; // un único acceso por índice
+  contador.operaciones += 1; 
   return primeraVenta(ventas);
 }
 
-// ---------------------------------------------------------------------------
-// MiniReto 6 · Clientes recurrentes (función del compañero, diagnosticada)
-// ---------------------------------------------------------------------------
-
-// Devuelve los códigos de los clientes que compraron más de una vez.
-// Es correcta, pero compara cada venta con todas las posteriores: ciclos anidados → O(n²).
-// Se conserva tal cual la escribió el compañero para poder medirla (ver RENDIMIENTO.md).
 function clientesRecurrentes(ventas) {
   const recurrentes = [];
   for (let i = 0; i < ventas.length; i++) {
@@ -253,11 +208,7 @@ function clientesRecurrentes(ventas) {
   return recurrentes;
 }
 
-// Misma lógica y mismo resultado, pero cuenta el trabajo en `contador`:
-//   comparaciones     → veces que se evalúa ventas[i].cliente === ventas[j].cliente
-//   llamadasIncludes  → veces que se consulta la lista de recurrentes
-//   elementosIncludes → elementos que `includes` tiene que revisar en total
-// (indexOf se usa solo para saber en qué posición terminó la búsqueda).
+
 function clientesRecurrentesInstrumentada(ventas, contador) {
   const recurrentes = [];
   for (let i = 0; i < ventas.length; i++) {
@@ -276,24 +227,17 @@ function clientesRecurrentesInstrumentada(ventas, contador) {
   return recurrentes;
 }
 
-// ---------------------------------------------------------------------------
-// MiniReto 7 · Total de una ciudad: cadena de métodos frente a recorrido único
-// ---------------------------------------------------------------------------
 
-// Versión en cadena: map → filter → map → reduce. Se lee de corrido, pero:
-//   · hace 4 recorridos (2 sobre las n ventas y 2 sobre las m de la ciudad),
-//   · crea 3 arreglos nuevos (de tamaño n, m y m) y n objetos copia → O(n) en memoria.
 function totalCiudadCadena(ventas, ciudad) {
   const objetivo = normalizarTexto(ciudad);
   return ventas
-    .map((venta) => ({ ...venta, ciudad: normalizarTexto(venta.ciudad) })) // normaliza las ciudades
-    .filter((venta) => venta.ciudad === objetivo)                          // se queda con la ciudad
-    .map((venta) => valorVenta(venta))                                     // calcula el valor
-    .reduce((total, valor) => total + valor, 0);                           // suma
+    .map((venta) => ({ ...venta, ciudad: normalizarTexto(venta.ciudad) }))
+    .filter((venta) => venta.ciudad === objetivo)                          
+    .map((venta) => valorVenta(venta))                                    
+    .reduce((total, valor) => total + valor, 0);                          
+
 }
 
-// Versión de una pasada: 1 solo ciclo, 0 arreglos intermedios → O(n) en tiempo y O(1) en memoria.
-// Es la versión oficial del motor (ver `totalCiudad` en las exportaciones y la bitácora).
 function totalCiudadUnaPasada(ventas, ciudad) {
   const objetivo = normalizarTexto(ciudad);
   let total = 0;
@@ -303,6 +247,199 @@ function totalCiudadUnaPasada(ventas, ciudad) {
     }
   }
   return total;
+}
+
+
+function clientesRecurrentesSet(ventas) {
+  const vistos = new Set();
+  const recurrentes = new Set();
+  for (const venta of ventas) {
+    if (vistos.has(venta.cliente)) {
+      recurrentes.add(venta.cliente);
+    } else {
+      vistos.add(venta.cliente);
+    }
+  }
+  return [...recurrentes];
+}
+
+
+function comprasPorCliente(ventas) {
+  const compras = new Map();
+  for (const venta of ventas) {
+    compras.set(venta.cliente, (compras.get(venta.cliente) || 0) + 1);
+  }
+  return compras;
+}
+
+
+function recurrentesDesdeCompras(compras) {
+  const recurrentes = [];
+  for (const [cliente, cantidad] of compras) {
+    if (cantidad > 1) recurrentes.push(cliente);
+  }
+  return recurrentes;
+}
+
+
+function clientesRecurrentesMap(ventas) {
+  return recurrentesDesdeCompras(comprasPorCliente(ventas));
+}
+
+
+function comboRegaloBruta(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+  return null;
+}
+
+
+function comboRegalo(catalogo, valor) {
+  const vistos = new Map(); 
+  for (const producto of catalogo) {
+    const complemento = valor - producto.precio;
+    if (vistos.has(complemento)) {
+      return [vistos.get(complemento), producto];
+    }
+    if (!vistos.has(producto.precio)) {
+      vistos.set(producto.precio, producto);
+    }
+  }
+  return null;
+}
+
+
+function productoEstrellaPorCiudad(ventas) {
+  const porCiudad = new Map();
+  for (const venta of ventas) {
+    const ciudad = nombreCiudad(venta.ciudad);
+    const producto = venta.producto.trim();
+    if (!porCiudad.has(ciudad)) {
+      porCiudad.set(ciudad, new Map());
+    }
+    const frecuencias = porCiudad.get(ciudad);
+    frecuencias.set(producto, (frecuencias.get(producto) || 0) + 1);
+  }
+
+  const estrellas = {};
+  for (const [ciudad, frecuencias] of porCiudad) {
+    let mejor = null;
+    let maximo = 0;
+    for (const [producto, apariciones] of frecuencias) {
+      if (apariciones > maximo) {
+        mejor = producto;
+        maximo = apariciones;
+      }
+    }
+    estrellas[ciudad] = { producto: mejor, apariciones: maximo };
+  }
+  return estrellas;
+}
+
+
+function primerClienteUnico(ventas) {
+  const compras = comprasPorCliente(ventas); 
+  for (const venta of ventas) {             
+    if (compras.get(venta.cliente) === 1) {
+      return venta.cliente;
+    }
+  }
+  return null;
+}
+
+
+function validarTamanoVentana(k) {
+  if (!Number.isInteger(k) || k <= 0) {
+    throw new RangeError(`k debe ser un entero mayor que 0 (recibido: ${k})`);
+  }
+}
+
+
+function mejorSemanaBruta(dias, k) {
+  validarTamanoVentana(k);
+  if (k > dias.length) return null;
+  let mejor = null;
+  for (let inicio = 0; inicio + k <= dias.length; inicio++) {
+    let total = 0;
+    for (let i = inicio; i < inicio + k; i++) {
+      total += dias[i];
+    }
+    if (mejor === null || total > mejor.total) {
+      mejor = { total, inicio };
+    }
+  }
+  return mejor;
+}
+
+function mejorSemana(dias, k) {
+  validarTamanoVentana(k);
+  if (k > dias.length) return null;
+
+  let total = 0;
+  for (let i = 0; i < k; i++) {
+    total += dias[i];
+  }
+  let mejor = { total, inicio: 0 };
+
+  for (let i = k; i < dias.length; i++) {
+    total += dias[i] - dias[i - k]; // entra el día i, sale el día i − k
+    if (total > mejor.total) {
+      mejor = { total, inicio: i - k + 1 };
+    }
+  }
+  return mejor;
+}
+
+
+function parMasCercano(catalogo, presupuesto) {
+  const ordenado = [...catalogo].sort((a, b) => a.precio - b.precio);
+  let i = 0;
+  let j = ordenado.length - 1;
+  let mejor = null;
+  let mejorSuma = -Infinity;
+
+  while (i < j) {
+    const suma = ordenado[i].precio + ordenado[j].precio;
+    if (suma > presupuesto) {
+      j--;
+    } else {
+      if (suma > mejorSuma) {
+        mejorSuma = suma;
+        mejor = [ordenado[i], ordenado[j]];
+      }
+      if (suma === presupuesto) break;
+      i++;
+    }
+  }
+  return mejor;
+}
+
+
+function totalesPorDia(ventas) {
+  if (ventas.length === 0) return [];
+
+  const porFecha = new Map();
+  let primera = ventas[0].fecha; 
+  let ultima = ventas[0].fecha;
+  for (const venta of ventas) {
+    porFecha.set(venta.fecha, (porFecha.get(venta.fecha) || 0) + valorVenta(venta));
+    if (venta.fecha < primera) primera = venta.fecha;
+    if (venta.fecha > ultima) ultima = venta.fecha;
+  }
+
+  const DIA_EN_MS = 24 * 60 * 60 * 1000;
+  const dias = [];
+  const fin = Date.parse(`${ultima}T00:00:00Z`);
+  for (let t = Date.parse(`${primera}T00:00:00Z`); t <= fin; t += DIA_EN_MS) {
+    const fecha = new Date(t).toISOString().slice(0, 10);
+    dias.push({ fecha, total: porFecha.get(fecha) || 0 });
+  }
+  return dias;
 }
 
 module.exports = {
@@ -333,4 +470,16 @@ module.exports = {
   totalCiudadCadena,
   totalCiudadUnaPasada,
   totalCiudad: totalCiudadUnaPasada,
+  clientesRecurrentesSet,
+  comprasPorCliente,
+  recurrentesDesdeCompras,
+  clientesRecurrentesMap,
+  comboRegaloBruta,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
+  totalesPorDia,
 };

@@ -1,19 +1,17 @@
-// MiniReto 7: compara totalCiudadCadena (map/filter/map/reduce) con totalCiudadUnaPasada (un ciclo).
-// Ejecutar con: node src/comparar.js
+
 const assert = require("assert");
 const { performance } = require("perf_hooks");
 const { spawnSync } = require("child_process");
 const { generarVentas } = require("./generador");
 const { totalCiudadCadena, totalCiudadUnaPasada, normalizarTexto, valorVenta } = require("./analitica");
 
-// ---- Modo hijo: mide la memoria máxima de un proceso que ejecuta una sola versión ----
+
 const argumentoHijo = process.argv.find((a) => a.startsWith("--hijo="));
 if (argumentoHijo) {
   const modo = argumentoHijo.split("=")[1];
   const ventas = generarVentas(1000000);
   if (modo === "cadena") totalCiudadCadena(ventas, "Medellín");
   if (modo === "unaPasada") totalCiudadUnaPasada(ventas, "Medellín");
-  // maxRSS viene en kilobytes: es la memoria máxima que llegó a ocupar el proceso.
   console.log(JSON.stringify({ maxRSS_MB: process.resourceUsage().maxRSS / 1024 }));
   process.exit(0);
 }
@@ -32,7 +30,7 @@ function medirMs(funcion, repeticiones) {
   return mediana(tiempos);
 }
 
-// ---- 1. Mismo resultado con 10.000 ventas -------------------------------------
+
 console.log("=== 1. ¿Devuelven lo mismo con 10.000 ventas? ===");
 const ventas = generarVentas(10000);
 const ciudades = ["Medellín", "Bogotá", "Cali", "Pereira", "  BOGOTÁ ", "medellín", "Neiva"];
@@ -46,7 +44,7 @@ assert.strictEqual(totalCiudadCadena([], "Cali"), 0);
 assert.strictEqual(totalCiudadUnaPasada([], "Cali"), 0);
 console.log("OK | arreglo vacío → 0 en ambas");
 
-// ---- 2. Recorridos y arreglos nuevos (conteo real con la misma secuencia de métodos) ----
+
 console.log("\n=== 2. Recorridos y arreglos intermedios (ciudad: Medellín, n = 10.000) ===");
 const c = { visitasMap1: 0, visitasFilter: 0, visitasMap2: 0, visitasReduce: 0 };
 const objetivo = normalizarTexto("Medellín");
@@ -79,9 +77,9 @@ console.table([
 ]);
 console.log(`n = ${n}, m (ventas de la ciudad) = ${m}. Visitas de la cadena: ${c.visitasMap1} + ${c.visitasFilter} + ${c.visitasMap2} + ${c.visitasReduce} = ${visitasCadena} ≈ ${(visitasCadena / n).toFixed(2)}·n`);
 
-// ---- 3. Tiempo ----------------------------------------------------------------
+
 console.log("\n=== 3. Tiempo (mediana) ===");
-for (let k = 0; k < 5; k++) { totalCiudadCadena(ventas, "Medellín"); totalCiudadUnaPasada(ventas, "Medellín"); } // calentamiento
+for (let k = 0; k < 5; k++) { totalCiudadCadena(ventas, "Medellín"); totalCiudadUnaPasada(ventas, "Medellín"); } 
 const grande = generarVentas(1000000);
 const filasTiempo = [
   {
@@ -98,7 +96,7 @@ const filasTiempo = [
 for (const fila of filasTiempo) fila["cadena ÷ una pasada"] = `×${(fila["cadena (ms)"] / fila["una pasada (ms)"]).toFixed(1)}`;
 console.table(filasTiempo);
 
-// ---- 4. Memoria máxima del proceso con 1.000.000 de ventas ----------------------
+
 console.log("=== 4. Memoria máxima del proceso con 1.000.000 de ventas (cada versión en su propio proceso) ===");
 const memoria = {};
 for (const modo of ["base", "cadena", "unaPasada"]) {

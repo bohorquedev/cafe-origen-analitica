@@ -1,6 +1,4 @@
-// MiniReto 2: pruebas de cada función con tres entradas:
-// el arreglo completo, un arreglo de un solo elemento y un arreglo vacío.
-// Ejecutar con: node src/pruebas.js
+
 const { ventas } = require("./datos");
 const {
   valorVenta,
@@ -11,12 +9,12 @@ const {
   ventasPorCiudad,
 } = require("./analitica");
 
-const unaVenta = [ventas[0]]; // id 1: 2 × 42.000 = 84.000, Medellín
+const unaVenta = [ventas[0]]; 
 const vacio = [];
-// Variante del enunciado: la ciudad escrita en minúscula y con espacio final ("medellín ").
-const conEspacio = [{ ...ventas[4], ciudad: "medellín " }]; // id 5: 3 × 45.000 = 135.000
 
-// Cada caso: [descripción, resultado obtenido, resultado esperado]
+const conEspacio = [{ ...ventas[4], ciudad: "medellín " }]; 
+
+
 const casos = [
   ["valorVenta(id 1)", valorVenta(ventas[0]), 84000],
   ["valorVenta(id 8, cantidad 0)", valorVenta(ventas[7]), 0],

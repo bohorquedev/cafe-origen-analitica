@@ -1,8 +1,4 @@
-// MiniReto 5: generador de historiales de ventas de cualquier tamaño.
-// Produce objetos con la misma estructura del Día 1:
-// { id, fecha, cliente, producto, ciudad, cantidad, precio }
 
-// Listas fijas de productos (con su precio unitario) y de ciudades.
 const PRODUCTOS = [
   { nombre: "Origen Huila 500 g", precio: 42000 },
   { nombre: "Origen Nariño 250 g", precio: 26000 },
@@ -12,19 +8,17 @@ const PRODUCTOS = [
 ];
 const CIUDADES = ["Medellín", "Bogotá", "Cali", "Pereira"];
 
-// Entero aleatorio en el rango [minimo, maximo], ambos incluidos.
+
 function enteroAleatorio(minimo, maximo) {
   return Math.floor(Math.random() * (maximo - minimo + 1)) + minimo;
 }
 
-// Código de cliente con ceros a la izquierda: (7, 3) → "C007".
+
 function codigoCliente(numero, ancho) {
   return "C" + String(numero).padStart(ancho, "0");
 }
 
-// Devuelve un arreglo con exactamente n ventas válidas (cantidad entre 1 y 5, precio > 0).
-// El cliente se elige entre n/3 códigos posibles (mínimo 1), de modo que cada cliente
-// compre en promedio unas tres veces. Costo: O(n) en tiempo y en espacio.
+
 function generarVentas(n) {
   if (!Number.isInteger(n) || n < 0) {
     throw new RangeError(`generarVentas: n debe ser un entero mayor o igual a 0 (recibido: ${n})`);

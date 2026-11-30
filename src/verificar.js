@@ -1,6 +1,3 @@
-// MiniReto 3: demuestra que cada versión con métodos (M) da exactamente el mismo
-// resultado que la versión con ciclo que reemplaza.
-// Ejecutar con: node src/verificar.js
 const { ventas } = require("./datos");
 const {
   totalVendido,
@@ -13,7 +10,6 @@ const {
   topProductosPorValor,
 } = require("./analitica");
 
-// Los mismos tres tipos de entrada del MiniReto 2.
 const entradas = [
   ["completo (12 ventas)", ventas],
   ["un elemento (id 1)", [ventas[0]]],
@@ -48,7 +44,7 @@ for (const [etiqueta, datos] of entradas) {
 }
 
 console.log("\n=== Verificaciones del MiniReto 3 ===");
-const copiaOriginal = ventas.map((venta) => venta.id); // orden de ids antes de llamar a las funciones
+const copiaOriginal = ventas.map((venta) => venta.id); 
 
 const porCiudad = totalPorCiudad(ventas);
 const top3 = topProductosPorValor(ventas, 3);
